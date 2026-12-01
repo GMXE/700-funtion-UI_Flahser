@@ -4,6 +4,8 @@ Install firmware on your 700 Function device over USB using desktop Chrome or Ed
 
 **[Open the flasher](https://gmxe.github.io/700-funtion-UI_Flahser/)**
 
+Firmware is distributed separately. Download your firmware from the provided cloud-drive link, then select it in the flasher. This repository does not include firmware.
+
 ## How to flash
 
 1. Connect your device with a USB data cable.
