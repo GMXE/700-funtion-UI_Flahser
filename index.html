@@ -1,32 +1,39 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101714">
-  <meta name="description" content="700 Function UI 在线固件安装工具，通过 USB 连接 ESP32-C6，在浏览器中完成安装。">
-  <title>700 Function · 固件安装</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151a17">
+  <meta name="description" content="Install 700 Function UI firmware on your ESP32-C6 over USB.">
+  <title>700 Function UI Flasher</title>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./"><span class="brand-mark">700<span>↗</span></span><span>FUNCTION <small>固件安装工具</small></span></a><a class="repo" href="https://github.com/GMXE/700-funtion-UI_Flahser" target="_blank" rel="noopener">GitHub 仓库 ↗</a></header>
   <main>
-    <section class="intro"><div><p class="eyebrow"><span class="dot"></span> 700 FUNCTION / WEB FLASHER</p><h1>连接设备。<br>让创作继续<span class="accent">。</span></h1><p class="lead">通过 USB 为你的 700 Function 安装固件。<br>无需下载应用，在浏览器中完成。</p></div><div class="device-art" aria-hidden="true"><div class="device"><div class="device-screen"><div class="screen-top">700 FUNCTION <span>ENV / 01</span></div><svg viewBox="0 0 240 90"><path class="grid" d="M0 30H240M0 60H240M40 0V90M80 0V90M120 0V90M160 0V90M200 0V90"/><path class="wave" d="M0 80L48 8C58 10 63 65 95 65H153Q180 65 199 80H240"/></svg><div class="screen-bottom">ATTACK <span>DECAY</span> RELEASE</div></div><div class="controls"><i></i><i></i><i></i><b></b></div></div><span class="art-caption">专为 ESP32-C6 设备准备</span></div></section>
-    <ol class="steps"><li><span>01</span><div>连接设备<small>使用支持数据传输的 USB 线</small></div></li><li><span>02</span><div>确认固件<small>核对设备与安装说明</small></div></li><li><span>03</span><div>开始安装<small>选择串口，等待写入完成</small></div></li></ol>
-    <div class="workspace">
-      <section class="panel installer" aria-labelledby="install-title"><div class="panel-heading"><div><p class="eyebrow">INSTALLATION</p><h2 id="install-title">固件安装</h2></div><span class="pill">USB 直连</span></div>
-        <div class="field"><span class="field-label">目标设备</span><div class="value-box"><span>ESP32-C6 <small>700 Function UI</small></span><span class="locked">固定机型</span></div><p class="hint">适用于 ST7789 · 320 × 170 屏幕的对应板卡。相同芯片的其他板卡请勿直接安装。</p></div>
-        <div class="field"><label class="field-label" for="firmware">固件来源</label><select id="firmware"><option>v1.2.1 桌面应用内置固件</option></select><p class="hint">与已测试应用内置文件一致。v1.2.1 为工具版本，固件自身版本未独立标注。</p></div>
-        <div class="firmware-info"><span>安装方式<strong>完整安装</strong></span><span>写入地址<strong>0x0000</strong></span><span>文件大小<strong id="file-size">读取中…</strong></span></div>
-        <details class="file-details"><summary>查看固件校验信息</summary><span>SHA-256</span><code id="sha">读取中…</code><a href="./firmware/desktop-v1.2.1/merged_firmware.bin" download>下载同一份固件 ↓</a></details>
-        <div class="notice"><span aria-hidden="true">!</span><div><strong>安装将清除设备设置与预设</strong><p>此流程会先擦除整个 Flash。请先保存需要保留的内容，安装过程中保持 USB 连接。</p></div></div>
-        <label class="consent"><input id="consent" type="checkbox"><span>我已确认硬件匹配，并理解设备数据将被清除。</span></label>
-        <div id="support" class="support" role="status">正在检查浏览器与固件…</div>
-        <div class="action-row"><span id="ready" class="ready">准备安装</span><esp-web-install-button id="install" manifest="./firmware/desktop-v1.2.1/manifest.json"><button id="flash-button" slot="activate" disabled>连接设备并安装 <span>↗</span></button><span slot="unsupported">请使用支持 Web Serial 的桌面 Chrome 或 Edge。</span><span slot="not-allowed">请通过 HTTPS 或 localhost 打开页面。</span></esp-web-install-button></div>
-        <p class="hint action-hint">点击后，在浏览器弹窗中选择设备串口。实际进度与结果显示在安装窗口内。</p>
-      </section>
-      <aside class="sidebar"><section class="panel preparation"><p class="eyebrow">BEFORE YOU START</p><h2>开始前，准备好</h2><ul class="checklist"><li><span>✓</span><div>桌面 Chrome / Edge<small>推荐在 macOS、Windows 或 Linux 使用。</small></div></li><li><span>✓</span><div>一根 USB 数据线<small>仅充电的线缆无法识别设备。</small></div></li><li><span>✓</span><div>释放设备串口<small>关闭串口监视器及桌面烧入应用。</small></div></li></ul><div class="testing-note">网页烧入流程待实机验收。固件提取自已测试的 v1.2.1 桌面应用。</div></section>
-      <section class="panel help"><p class="eyebrow">NEED A HAND?</p><h2>连接遇到问题？</h2><details><summary>找不到设备串口</summary><p>更换 USB 数据线或接口，避免使用 USB 集线器。若使用 USB 转串口芯片，请安装板卡厂商提供的对应驱动。</p></details><details><summary>无法进入烧入模式</summary><p>按住 BOOT，短按 RESET，再松开 BOOT，然后重新选择串口。具体操作以板卡说明为准。</p></details><details><summary>提示串口被占用</summary><p>关闭 PlatformIO Monitor、Arduino 串口监视器、桌面烧入应用及其他正在连接设备的网页，再重试。</p></details><details><summary>写入失败或完成后没有启动</summary><p>保持供电稳定后重新安装。若停留在下载模式，短按 RESET 或重新插拔 USB。若屏幕仍无显示，请核对板卡与屏幕型号。</p></details><a class="text-link" href="https://github.com/GMXE/700-funtion-UI_Flahser/issues" target="_blank" rel="noopener">反馈问题 ↗</a></section></aside>
-    </div>
-    <section class="panel log-panel"><div class="log-heading"><h2><span class="dot"></span> 页面检查日志</h2><button class="clear" id="clear-log">清空</button></div><pre id="log" role="log" aria-live="polite"></pre><p class="hint">此处记录浏览器检查与固件校验；写入进度、错误和完成状态请查看安装窗口。</p></section>
-  </main><footer><span>700 FUNCTION <span class="footer-divider">/</span> 为每一次创作做好准备</span><span>Powered by <a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools ↗</a></span></footer>
+    <header><div><h1>700 Function UI Flasher</h1><p>Connect your device over USB to install firmware.</p></div><a href="https://github.com/GMXE/700-funtion-UI_Flahser" target="_blank" rel="noopener">GitHub ↗</a></header>
+    <section class="panel" aria-labelledby="install-title">
+      <h2 id="install-title">Install firmware</h2>
+      <dl class="settings">
+        <dt>Device</dt><dd>ESP32-C6 <small>ST7789 · 320 × 170 · 700 Function board only</small></dd>
+        <dt>Firmware</dt><dd>Bundled with desktop flasher v1.2.1 <small>v1.2.1 is the flasher version. The firmware version is not independently labeled.</small></dd>
+        <dt>Installation</dt><dd>Full erase and install · Address 0x0000</dd>
+        <dt>File size</dt><dd id="file-size">Checking…</dd>
+      </dl>
+      <details class="checksum"><summary>Firmware file and checksum</summary><p>SHA-256</p><code id="sha">Checking…</code><a href="./firmware/desktop-v1.2.1/merged_firmware.bin" download>Download firmware</a></details>
+      <div class="notice"><strong>All settings and presets will be erased.</strong><p>Save anything you need before installing. Keep the USB cable connected during installation.</p></div>
+      <label class="consent"><input id="consent" type="checkbox"><span>I have the correct board and understand that all device data will be erased.</span></label>
+      <p id="support" class="support" role="status">Checking browser and firmware…</p>
+      <div class="action-row"><span id="ready" role="status">Preparing…</span><esp-web-install-button id="install" manifest="./firmware/desktop-v1.2.1/manifest.json"><button id="flash-button" slot="activate" disabled>Connect and install</button><span slot="unsupported">Use desktop Chrome or Edge with Web Serial support.</span><span slot="not-allowed">Open this page over HTTPS or localhost.</span></esp-web-install-button></div>
+      <p class="hint">Select your device's serial port when prompted. Installation progress and results appear in the installer dialog.</p>
+      <p class="hint">This file comes from the tested v1.2.1 desktop app. Browser flashing still requires hardware validation.</p>
+    </section>
+    <section class="panel help" aria-labelledby="help-title"><h2 id="help-title">Connection help</h2>
+      <details><summary>No serial port listed</summary><p>Use a USB data cable and try another USB port. Install your board manufacturer's USB serial driver if required.</p></details>
+      <details><summary>Cannot connect or port is busy</summary><p>Close serial monitors, the desktop flasher, and other pages using the device. If needed, hold BOOT, briefly press RESET, then release BOOT and reconnect. Follow your board's instructions.</p></details>
+      <details><summary>Installation failed or device does not start</summary><p>Check the USB connection and retry. After installation, press RESET or reconnect USB if the device stays in download mode. If the display remains blank, check the board and screen model.</p></details>
+    </section>
+    <details class="panel log-panel"><summary>Page diagnostics</summary><div class="log-heading"><span>Browser and firmware checks</span><button id="clear-log" class="clear">Clear</button></div><pre id="log" role="log" aria-live="polite"></pre><p class="hint">Flash progress and device errors appear in the installer dialog.</p></details>
+    <footer><a href="https://github.com/GMXE/700-funtion-UI_Flahser/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools ↗</a></footer>
+  </main>
   <script type="module" src="/src/main.js"></script>
-</body></html>
+</body>
+</html>
