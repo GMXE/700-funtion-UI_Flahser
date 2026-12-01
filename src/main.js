@@ -1,6 +1,7 @@
 import { ESPLoader, Transport } from 'esptool-js';
 import './style.css';
 import { resetAfterFlash } from './reset.js';
+import { firmwareMD5 } from './checksum.js';
 
 const $ = (id) => document.getElementById(id);
 const supported = window.isSecureContext && !!navigator.serial;
@@ -130,14 +131,15 @@ $('flash').addEventListener('click', async () => {
       fileArray: [{ data: image, address: 0 }],
       flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
       eraseAll: false, compress: true,
+      calculateMD5Hash: firmwareMD5,
       reportProgress: (_index, written, total) => {
         const value = total ? Math.min(100, written / total * 100) : 0;
         progress(value);
-        status(`Writing firmware… ${Math.floor(value)}%`);
+        status(value >= 100 ? 'Verifying flash contents…' : `Writing firmware… ${Math.floor(value)}%`);
       },
     });
     progress(100);
-    line('Firmware write completed.');
+    line('Firmware write completed. Flash MD5 matches the written image.');
     status('Firmware installed. Resetting…');
     try {
       await resetAfterFlash(loader, transport);

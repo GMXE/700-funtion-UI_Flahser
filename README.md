@@ -46,7 +46,7 @@ npm run preview
 
 The build validates the included reference firmware's hash, size, chip IDs, and partition mapping. User-selected files are checked for file size, ESP image header, partition table marker, and chip compatibility. These checks cannot prove that arbitrary firmware is safe or suitable for a board.
 
-The UI uses Espressif's `esptool-js` directly. Chip detection, optional full erase, firmware writing, progress callbacks, and reset all run in the same page. Progress during writing is reported by the library; full-flash erase uses an indeterminate progress bar.
+The UI uses Espressif's `esptool-js` directly. Chip detection, optional full erase, firmware writing, device-side MD5 verification, progress callbacks, and reset all run in the same page. Progress during writing is reported by the library; full-flash erase uses an indeterminate progress bar.
 
 ## Deployment
 
@@ -71,3 +71,9 @@ See [LICENSE](LICENSE). [esptool-js](https://github.com/espressif/esptool-js) 0.
 ## Reset after writing
 
 The page clears DTR, asserts RTS, and calls the library hard-reset release sequence before closing the port. This creates the reset pulse used by the desktop flasher. A successful reset request does not verify that firmware has booted. If resetting fails, the page reports that writing succeeded and asks the user to press RESET or reconnect USB. If the screen remains blank after a manual reset or power cycle, check the selected image, board configuration, and boot log.
+
+## Write verification
+
+After writing, esptool-js calculates MD5 on the device and compares it with the exact padded image sent by the browser. A mismatch or verification error stops the success path before reset. This verifies transfer integrity, not firmware authenticity or board compatibility. Full erase waits for the device command response before writing; it does not read back every erased byte.
+
+MD5 is provided by `@noble/hashes` 2.0.1 (MIT); its license is included in `public/licenses/noble-hashes.txt`.
