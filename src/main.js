@@ -1,5 +1,6 @@
 import { ESPLoader, Transport } from 'esptool-js';
 import './style.css';
+import { resetAfterFlash } from './reset.js';
 
 const $ = (id) => document.getElementById(id);
 const supported = window.isSecureContext && !!navigator.serial;
@@ -138,9 +139,15 @@ $('flash').addEventListener('click', async () => {
     progress(100);
     line('Firmware write completed.');
     status('Firmware installed. Resetting…');
-    try { await loader.after(); line('Reset requested.'); }
-    catch (error) { line(`Automatic reset failed: ${error.message}. Press RESET or reconnect USB.`); }
-    status('Installation complete');
+    try {
+      await resetAfterFlash(loader, transport);
+      line('Hardware reset pulse sent. Device startup is not verified.');
+      status('Firmware installed — reset sent');
+    } catch (error) {
+      line(`Firmware was written, but automatic reset failed: ${error.message}`);
+      line('Press RESET or disconnect and reconnect USB to start the device.');
+      status('Firmware installed — press RESET or reconnect USB');
+    }
   } catch (error) {
     if (!$('progress').hasAttribute('value')) progress(0);
     status('Installation failed — reconnect and retry');

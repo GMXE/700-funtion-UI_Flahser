@@ -39,6 +39,7 @@ npm run dev
 Open the localhost URL printed in the terminal. Production build:
 
 ```sh
+npm test
 npm run build
 npm run preview
 ```
@@ -66,3 +67,7 @@ Desktop app testing does not substitute for browser hardware testing.
 ## License
 
 See [LICENSE](LICENSE). [esptool-js](https://github.com/espressif/esptool-js) 0.7.1 is licensed under Apache-2.0; its license is included in `public/licenses/esptool-js.txt`. Dependencies are pinned in `package-lock.json`.
+
+## Reset after writing
+
+The page clears DTR, asserts RTS, and calls the library hard-reset release sequence before closing the port. This creates the reset pulse used by the desktop flasher. A successful reset request does not verify that firmware has booted. If resetting fails, the page reports that writing succeeded and asks the user to press RESET or reconnect USB. If the screen remains blank after a manual reset or power cycle, check the selected image, board configuration, and boot log.
