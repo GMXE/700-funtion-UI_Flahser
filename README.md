@@ -1,21 +1,33 @@
 # 700 Function UI Flasher
 
-A USB firmware installer hosted on GitHub Pages. Open the page in desktop Chrome or Edge, connect the device, confirm the installation notice, and select its serial port. No Git or Python installation is required for users.
+[Open the flasher](https://gmxe.github.io/700-funtion-UI_Flahser/)
 
-**[Open the installer](https://gmxe.github.io/700-funtion-UI_Flahser/)**
+A browser-based USB flasher following the desktop app's workflow:
 
-## Supported device and firmware
+1. Click **Connect**, choose a serial port, and wait for the detected chip model.
+2. Click **Browse…** and select a merged `.bin` firmware file from your computer.
+3. Check or uncheck **Erase entire flash before installing**.
+4. Click **Install firmware** and follow the progress bar and installation log.
 
-- ESP32-C6 with the corresponding 700 Function ST7789 320 × 170 board. Detecting the chip does not verify the board or screen wiring.
-- The firmware is extracted from the tested **700 Function UI Flasher v1.2.1 macOS arm64 app**. v1.2.1 identifies the desktop flasher; the firmware version is not independently labeled.
+Use desktop Chrome or Edge over HTTPS. No Git or Python installation is needed by users. Close other serial tools before connecting. If necessary, hold BOOT and briefly press RESET to enter download mode.
+
+The browser exposes USB vendor/product IDs rather than operating-system port paths such as `/dev/cu.*` or `COM3`. The page displays those IDs and connection status. Chip detection runs on connection; installation is disabled if the firmware chip ID does not match the detected chip.
+
+## Firmware
+
+Select a **merged image** containing the bootloader, partition table, and application. The page writes at `0x0` with a transfer speed of 460800 baud and requires an embedded partition table at `0x8000`. It does not accept standalone application images. Confirm that the firmware matches your board, screen, and wiring; chip detection cannot verify these.
+
+**Erase checked:** the entire flash is erased before writing. Settings and presets are deleted.
+
+**Erase unchecked:** full-flash erase is skipped. Sectors covered by the firmware are still erased and written; settings in that range may be lost. This is not a guarantee of preserving settings.
+
+The existing [bundled firmware](public/firmware/desktop-v1.2.1/merged_firmware.bin) is extracted from the tested **700 Function UI Flasher v1.2.1 macOS arm64 app**, for the corresponding ESP32-C6 / ST7789 320 × 170 board. Download it to your computer and select it with Browse if needed. v1.2.1 is the desktop flasher version, not an independently labeled firmware version.
+
 - Size: 763,888 bytes.
 - SHA-256: `66f5ab2720fba7d578e426703bc0f6be0064a43eeecb9b0192e1af8e175a78da`.
-- The merged image is written at `0x0`. Its embedded partition table places the factory application at `0x10000`.
-- **Installation erases the entire flash, including settings and presets.** Preserving device data is not supported.
+- Merged image address: `0x0`; embedded factory application address: `0x10000`.
 
-Desktop testing does not validate browser flashing. Hardware acceptance testing is still required.
-
-## Local development
+## Development
 
 Requires Node.js 22+ and Python 3.
 
@@ -24,40 +36,33 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL shown in the terminal. To build and preview the production site:
+Open the localhost URL printed in the terminal. Production build:
 
 ```sh
 npm run build
 npm run preview
 ```
 
-The build verifies the firmware hash, size, chip IDs, embedded partition table, and flash mapping. The browser also checks the downloaded firmware size, chip ID, and SHA-256 before enabling installation.
+The build validates the included reference firmware's hash, size, chip IDs, and partition mapping. User-selected files are checked for file size, ESP image header, partition table marker, and chip compatibility. These checks cannot prove that arbitrary firmware is safe or suitable for a board.
 
-The installer component is bundled with the site and does not depend on a runtime CDN. Page diagnostics show preparation checks; actual flash progress and results appear in the ESP Web Tools dialog.
+The UI uses Espressif's `esptool-js` directly. Chip detection, optional full erase, firmware writing, progress callbacks, and reset all run in the same page. Progress during writing is reported by the library; full-flash erase uses an indeterminate progress bar.
 
 ## Deployment
 
-In repository **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. Pushing to `main` runs `.github/workflows/deploy.yml` to validate, build, and deploy. The workflow can also be started manually from Actions.
+Select **GitHub Actions** under repository **Settings → Pages → Build and deployment → Source**. Pushes to `main` validate, build, and deploy `.github/workflows/deploy.yml`. Only `dist` is published, with relative asset paths for the repository URL.
 
-Relative asset paths support deployment under the repository URL. Only `dist` is published.
+## Hardware acceptance
 
-## Hardware acceptance checklist
+Browser flashing requires physical-device testing, including:
 
-- [ ] macOS Chrome / Edge: connect, erase, write, and restart an ESP32-C6.
-- [ ] Windows Chrome / Edge: repeat the installation and verify any required serial driver.
-- [ ] Check the screen, buttons, encoder, and preset saving after installation.
-- [ ] Verify recovery after cancelling port selection, a busy port, a failed connection, or a disconnected cable.
-- [ ] Verify that an unsupported chip is rejected before writing.
-- [ ] Verify that unsupported browsers and insecure HTTP pages cannot start installation.
+- Connection and chip detection on macOS and Windows Chrome / Edge.
+- Installation with full erase checked and unchecked.
+- Progress, successful restart, screen, controls, and preset saving.
+- Port cancellation, busy ports, unplugging during writing, and retry after reconnecting.
+- Rejection of firmware for a different chip.
 
-## Updating firmware
-
-Create a new immutable version directory containing the firmware, `manifest.json`, and `release.json`. Update the references in the page, application code, and validation script. Use the actual image's embedded partition table to determine addresses.
-
-Keep firmware versions distinct from desktop flasher versions. Do not replace a published binary while retaining its previous hash. Complete build checks and hardware testing before release.
-
-The site does not currently host the macOS app. A verified ZIP can be added to GitHub Releases if needed.
+Desktop app testing does not substitute for browser hardware testing.
 
 ## License
 
-See [LICENSE](LICENSE) for the project license. [ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.5.2 is licensed under Apache-2.0; a copy is included in `public/licenses/esp-web-tools.txt`. Dependency versions are pinned in `package-lock.json`.
+See [LICENSE](LICENSE). [esptool-js](https://github.com/espressif/esptool-js) 0.7.1 is licensed under Apache-2.0; its license is included in `public/licenses/esptool-js.txt`. Dependencies are pinned in `package-lock.json`.

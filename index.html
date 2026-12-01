@@ -1,39 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151a17">
-  <meta name="description" content="Install 700 Function UI firmware on your ESP32-C6 over USB.">
-  <title>700 Function UI Flasher</title>
-</head>
-<body>
-  <main>
-    <header><div><h1>700 Function UI Flasher</h1><p>Connect your device over USB to install firmware.</p></div><a href="https://github.com/GMXE/700-funtion-UI_Flahser" target="_blank" rel="noopener">GitHub ↗</a></header>
-    <section class="panel" aria-labelledby="install-title">
-      <h2 id="install-title">Install firmware</h2>
-      <dl class="settings">
-        <dt>Device</dt><dd>ESP32-C6 <small>ST7789 · 320 × 170 · 700 Function board only</small></dd>
-        <dt>Firmware</dt><dd>Bundled with desktop flasher v1.2.1 <small>v1.2.1 is the flasher version. The firmware version is not independently labeled.</small></dd>
-        <dt>Installation</dt><dd>Full erase and install · Address 0x0000</dd>
-        <dt>File size</dt><dd id="file-size">Checking…</dd>
-      </dl>
-      <details class="checksum"><summary>Firmware file and checksum</summary><p>SHA-256</p><code id="sha">Checking…</code><a href="./firmware/desktop-v1.2.1/merged_firmware.bin" download>Download firmware</a></details>
-      <div class="notice"><strong>All settings and presets will be erased.</strong><p>Save anything you need before installing. Keep the USB cable connected during installation.</p></div>
-      <label class="consent"><input id="consent" type="checkbox"><span>I have the correct board and understand that all device data will be erased.</span></label>
-      <p id="support" class="support" role="status">Checking browser and firmware…</p>
-      <div class="action-row"><span id="ready" role="status">Preparing…</span><esp-web-install-button id="install" manifest="./firmware/desktop-v1.2.1/manifest.json"><button id="flash-button" slot="activate" disabled>Connect and install</button><span slot="unsupported">Use desktop Chrome or Edge with Web Serial support.</span><span slot="not-allowed">Open this page over HTTPS or localhost.</span></esp-web-install-button></div>
-      <p class="hint">Select your device's serial port when prompted. Installation progress and results appear in the installer dialog.</p>
-      <p class="hint">This file comes from the tested v1.2.1 desktop app. Browser flashing still requires hardware validation.</p>
-    </section>
-    <section class="panel help" aria-labelledby="help-title"><h2 id="help-title">Connection help</h2>
-      <details><summary>No serial port listed</summary><p>Use a USB data cable and try another USB port. Install your board manufacturer's USB serial driver if required.</p></details>
-      <details><summary>Cannot connect or port is busy</summary><p>Close serial monitors, the desktop flasher, and other pages using the device. If needed, hold BOOT, briefly press RESET, then release BOOT and reconnect. Follow your board's instructions.</p></details>
-      <details><summary>Installation failed or device does not start</summary><p>Check the USB connection and retry. After installation, press RESET or reconnect USB if the device stays in download mode. If the display remains blank, check the board and screen model.</p></details>
-    </section>
-    <details class="panel log-panel"><summary>Page diagnostics</summary><div class="log-heading"><span>Browser and firmware checks</span><button id="clear-log" class="clear">Clear</button></div><pre id="log" role="log" aria-live="polite"></pre><p class="hint">Flash progress and device errors appear in the installer dialog.</p></details>
-    <footer><a href="https://github.com/GMXE/700-funtion-UI_Flahser/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools ↗</a></footer>
-  </main>
-  <script type="module" src="/src/main.js"></script>
-</body>
-</html>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151a17"><title>700 Function UI Flasher</title></head>
+<body><main>
+<header><h1>700 Function UI Flasher</h1><a href="https://github.com/GMXE/700-funtion-UI_Flahser">GitHub ↗</a></header>
+<p class="subtitle">ESP32 merged firmware installer · 460800 baud · Write address: 0x0</p>
+<section class="panel settings" aria-label="Flash settings">
+<label for="port">Serial port</label><output id="port" class="value">Not connected</output><button id="connect">Connect</button>
+<label for="chip">Chip model</label><output id="chip" class="value wide">Connect to detect</output>
+<label for="firmware">Merged firmware</label><output id="firmware" class="value">No .bin file selected</output><button id="browse">Browse…</button>
+<input id="file" type="file" accept=".bin" hidden>
+<label class="erase-row"><input id="erase" type="checkbox" checked><span>Erase entire flash before installing (clears all device settings)</span></label>
+</section>
+<p class="hint">Use a merged .bin image for your board. Unchecking erase skips full-flash erase; settings in the written range may still be overwritten.</p>
+<div class="action-row"><span id="status" role="status">Ready</span><button id="flash" class="primary" disabled>Install firmware</button></div>
+<div class="progress-row"><progress id="progress" max="100" value="0"></progress><output id="percent">0%</output></div>
+<div class="log-heading"><h2>Installation log</h2><button id="clear" class="clear">Clear</button></div><pre id="log" role="log" aria-live="polite"></pre>
+<p class="hint">Use desktop Chrome or Edge over HTTPS. Close other serial tools. If connection fails, hold BOOT and briefly press RESET, then reconnect.</p>
+</main><script type="module" src="/src/main.js"></script></body></html>

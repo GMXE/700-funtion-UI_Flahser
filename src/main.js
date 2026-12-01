@@ -1,82 +1,165 @@
+import { ESPLoader, Transport } from 'esptool-js';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
-const install = $('install');
-const button = $('flash-button');
-let verified = false;
-let componentReady = false;
-let supported = false;
+const supported = window.isSecureContext && !!navigator.serial;
+let port = null;
+let transport = null;
+let loader = null;
+let image = null;
+let imageChip = null;
+let busy = false;
+let selecting = false;
 const log = (message) => {
-  const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
-  $('log').textContent += `[${time}] ${message}\n`;
+  $('log').textContent += String(message).replace(/\r/g, '\n');
   $('log').scrollTop = $('log').scrollHeight;
 };
-const update = () => {
-  button.disabled = !(verified && componentReady && supported && $('consent').checked);
-  $('ready').textContent = !verified ? 'Verifying firmware…' : !supported ? 'Browser not supported' : !componentReady ? 'Loading installer…' : !$('consent').checked ? 'Confirmation required' : 'Ready';
+const line = (message) => log(`${message}\n`);
+const status = (message) => { $('status').textContent = message; };
+const progress = (value) => {
+  $('progress').value = value;
+  $('percent').textContent = `${Math.floor(value)}%`;
 };
-$('consent').addEventListener('change', update);
-$('clear-log').addEventListener('click', () => { $('log').textContent = ''; });
-// Capture before the component's connection handler, including synthetic clicks.
-install.addEventListener('click', (event) => {
-  if (button.disabled) { event.preventDefault(); event.stopImmediatePropagation(); return; }
-  log('Device selection opened. Check the installer dialog for progress and results.');
-}, true);
-
-async function prepare() {
-  log('Checking secure connection and browser support.');
-  supported = window.isSecureContext && 'serial' in navigator;
-  if (!supported) {
-    $('support').classList.add('error');
-    $('support').textContent = !window.isSecureContext
-      ? 'Open this page over HTTPS or localhost.'
-      : 'Native Web Serial is not available. Use desktop Chrome or Edge.';
-    log($('support').textContent);
-  } else {
-    $('support').textContent = 'Browser supports USB serial. Select your device when prompted.';
-    log('Secure connection and Web Serial checks passed.');
-  }
+function update() {
+  $('connect').disabled = busy || !supported;
+  $('connect').textContent = loader ? 'Disconnect' : 'Connect';
+  $('browse').disabled = busy;
+  $('file').disabled = busy;
+  $('erase').disabled = busy;
+  $('flash').disabled = busy || !loader || !image || imageChip !== loader.chip.IMAGE_CHIP_ID;
+}
+async function release() {
+  const oldTransport = transport;
+  loader = null;
+  transport = null;
+  port = null;
+  try { await oldTransport?.disconnect(); } catch (error) { line(`Disconnect: ${error.message}`); }
+  $('port').textContent = 'Not connected';
+  $('chip').textContent = 'Connect to detect';
+}
+$('connect').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
   update();
   try {
-    const [metaResponse, firmwareResponse] = await Promise.all([
-      fetch('./firmware/desktop-v1.2.1/release.json'),
-      fetch('./firmware/desktop-v1.2.1/merged_firmware.bin'),
-    ]);
-    if (!metaResponse.ok || !firmwareResponse.ok) throw new Error('Firmware download failed. Check your connection and reload.');
-    const metadata = await metaResponse.json();
-    const firmware = await firmwareResponse.arrayBuffer();
-    const bytes = new Uint8Array(firmware);
-    if (bytes.length !== metadata.size || bytes[0] !== 0xe9 || new DataView(firmware).getUint16(12, true) !== 13) {
-      throw new Error('Firmware size or ESP32-C6 image header does not match.');
+    if (loader) {
+      await release();
+      status('Disconnected');
+      return;
     }
-    const digest = await crypto.subtle.digest('SHA-256', firmware);
-    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-    if (hash !== metadata.sha256) throw new Error('Firmware SHA-256 mismatch. Reload and try again.');
-    $('sha').textContent = hash;
-    $('file-size').textContent = `${(metadata.size / 1024).toFixed(1)} KiB`;
-    verified = true;
-    log(`Firmware verified: ${metadata.size.toLocaleString("en-US")} bytes / ESP32-C6 / SHA-256 matched.`);
-    log('Source: desktop flasher v1.2.1 bundle. Installation erases all settings.');
+    progress(0);
+    status('Select a serial port…');
+    port = await navigator.serial.requestPort();
+    const info = port.getInfo();
+    const hex = (n) => n?.toString(16).padStart(4, '0').toUpperCase() ?? 'unknown';
+    const identity = info.usbVendorId === undefined ? 'Serial device' : `USB ${hex(info.usbVendorId)}:${hex(info.usbProductId)}`;
+    $('port').textContent = `${identity} · Connecting…`;
+    transport = new Transport(port);
+    const candidate = new ESPLoader({ transport, baudrate: 460800, terminal: { clean: () => {}, write: log, writeLine: line }, enableTracing: false });
+    status('Connecting and detecting chip…');
+    await candidate.main();
+    if (!port) throw new Error('Device disconnected.');
+    loader = candidate;
+    $('port').textContent = `${identity} · Connected`;
+    $('chip').textContent = loader.chip.CHIP_NAME;
+    status('Connected');
+    line(`Detected ${loader.chip.CHIP_NAME}. Select a merged .bin file to install.`);
+    if (image && imageChip !== loader.chip.IMAGE_CHIP_ID) {
+      status('Firmware chip does not match device');
+      line('Select firmware built for this chip.');
+    }
   } catch (error) {
-    $('support').classList.add('error');
-    $('support').textContent = `Cannot prepare installation: ${error.message}`;
-    $('file-size').textContent = 'Verification failed';
-    log($('support').textContent);
-  }
+    const cancelled = error.name === 'NotFoundError';
+    status(cancelled ? 'No port selected' : 'Connection failed');
+    line(cancelled ? 'Port selection cancelled.' : `Connection failed: ${error.message}`);
+    await release();
+  } finally { busy = false; update(); }
+});
+$('browse').addEventListener('click', () => { if (!busy) $('file').click(); });
+$('file').addEventListener('change', async () => {
+  if (busy) return;
+  const file = $('file').files[0];
+  if (!file) return;
+  busy = true;
+  selecting = true;
+  image = null;
+  imageChip = null;
   update();
-}
-
-async function loadComponent() {
   try {
-    await import('esp-web-tools/dist/web/install-button.js');
-    await customElements.whenDefined('esp-web-install-button');
-    componentReady = true;
-    log('Installer loaded.');
+    if (!file.name.toLowerCase().endsWith('.bin')) throw new Error('Select a .bin file.');
+    if (file.size < 24 || file.size > 32 * 1024 * 1024) throw new Error('Firmware must be between 24 bytes and 32 MiB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] !== 0xe9) throw new Error('Invalid ESP firmware header.');
+    // This installer writes merged images at 0x0, so require an embedded partition table.
+    if (bytes.length <= 0x9000 || bytes[0x8000] !== 0xaa || bytes[0x8001] !== 0x50) {
+      throw new Error('Select a merged image containing a partition table at 0x8000.');
+    }
+    imageChip = new DataView(bytes.buffer).getUint16(12, true);
+    image = bytes;
+    $('firmware').textContent = `${file.name} · ${(file.size / 1024).toFixed(1)} KiB`;
+    progress(0);
+    const mismatch = loader && imageChip !== loader.chip.IMAGE_CHIP_ID;
+    status(mismatch ? 'Firmware chip does not match device' : 'Firmware selected');
+    line(`Selected ${file.name} (${file.size.toLocaleString('en-US')} bytes). Write address: 0x0.`);
   } catch (error) {
-    $('support').classList.add('error');
-    $('support').textContent = 'Installer failed to load. Check your connection and reload.';
-    log(`${$('support').textContent} ${error.message}`);
-  }
+    $('firmware').textContent = 'No valid .bin file selected';
+    status('Invalid firmware');
+    line(error.message);
+  } finally { $('file').value = ''; selecting = false; busy = false; update(); }
+});
+$('flash').addEventListener('click', async () => {
+  if (busy || !loader || !image || imageChip !== loader.chip.IMAGE_CHIP_ID) return;
+  const erase = $('erase').checked;
+  if (erase && !window.confirm('Erase the entire flash and install firmware? All device settings and presets will be deleted.')) return;
+  busy = true;
   update();
-}
-void Promise.all([prepare(), loadComponent()]);
+  progress(0);
+  try {
+    line(`\nInstalling firmware on ${loader.chip.CHIP_NAME}. Full erase: ${erase ? 'yes' : 'no'}.`);
+    if (erase) {
+      status('Erasing flash…');
+      $('progress').removeAttribute('value');
+      $('percent').textContent = '…';
+      await loader.eraseFlash();
+      progress(0);
+      line('Full-flash erase completed.');
+    }
+    status('Writing firmware…');
+    await loader.writeFlash({
+      fileArray: [{ data: image, address: 0 }],
+      flashSize: 'keep', flashMode: 'keep', flashFreq: 'keep',
+      eraseAll: false, compress: true,
+      reportProgress: (_index, written, total) => {
+        const value = total ? Math.min(100, written / total * 100) : 0;
+        progress(value);
+        status(`Writing firmware… ${Math.floor(value)}%`);
+      },
+    });
+    progress(100);
+    line('Firmware write completed.');
+    status('Firmware installed. Resetting…');
+    try { await loader.after(); line('Reset requested.'); }
+    catch (error) { line(`Automatic reset failed: ${error.message}. Press RESET or reconnect USB.`); }
+    status('Installation complete');
+  } catch (error) {
+    if (!$('progress').hasAttribute('value')) progress(0);
+    status('Installation failed — reconnect and retry');
+    line(`Installation failed: ${error.message}`);
+  } finally {
+    await release();
+    busy = false;
+    update();
+  }
+});
+$('clear').addEventListener('click', () => { $('log').textContent = ''; });
+navigator.serial?.addEventListener('disconnect', (event) => {
+  if (event.target !== port) return;
+  line('USB device disconnected.');
+  if (!busy) { void release().then(() => { status('Device disconnected'); update(); }); }
+  else if (!selecting) status('Device disconnected');
+});
+if (!supported) {
+  status('Use desktop Chrome or Edge over HTTPS');
+  line('Web Serial requires a supported browser and HTTPS (or localhost).');
+} else line('Connect a serial port, then browse for a merged .bin firmware file.');
+update();
