@@ -9,7 +9,7 @@
 <label for="chip">Chip model</label><output id="chip" class="value wide">Connect to detect</output>
 <label for="firmware">Merged firmware</label><output id="firmware" class="value">No .bin file selected</output><button id="browse">Browse…</button>
 <input id="file" type="file" accept=".bin" hidden>
-<label class="erase-row"><input id="erase" type="checkbox" checked><span>Erase entire flash before installing (clears all device settings)</span></label>
+<label class="erase-row"><input id="erase" type="checkbox"><span>Erase entire flash before installing (clears all device settings)</span></label>
 </section>
 <p class="hint">Use a merged .bin image for your board. Unchecking erase skips full-flash erase; settings in the written range may still be overwritten.</p>
 <div class="action-row"><span id="status" role="status">Ready</span><button id="flash" class="primary" disabled>Install firmware</button></div>
